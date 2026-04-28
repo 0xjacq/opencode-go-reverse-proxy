@@ -1,0 +1,39 @@
+# Opencode Go Reverse Proxy — user configuration
+# All values can be overridden via environment variables (OCGO_* prefix).
+
+proxy:
+  port: 9797
+  host: "127.0.0.1"
+  num_workers: 8
+
+upstream:
+  api_base: "https://opencode.ai/zen/go/v1"
+  # UPSTREAM_API_KEY is read from the environment at runtime — never commit it here.
+
+routing:
+  # Which Opencode model to use for each Claude tier.
+  categories:
+    big: deepseek-v4-pro      # claude-opus-*, claude-sonnet-*
+    fast: deepseek-v4-flash   # claude-haiku-*
+
+  # Optional: override specific Claude model names.
+  overrides: {}
+  # Example:
+  #   claude-opus-4-7: kimi-k2.6
+  #   claude-sonnet-4-6: qwen3.6-plus
+
+  # Validate upstream models at startup against Opencode's /v1/models endpoint.
+  model_discovery: true
+
+agents:
+  rules_dir: config/agents
+
+identities:
+  templates_dir: identities
+
+logging:
+  enabled: true
+  traffic_log: raw_proxy_traffic.jsonl
+  max_size_mb: 10
+  backup_count: 3
+  debug_dump_prompts: false

@@ -1,0 +1,25 @@
+# Default stripping rules — fallback for unknown agents.
+# Performs minimal, safe stripping: only Anthropic CLI billing headers
+# and model catalog references that are common across agents.
+
+agent_id: unknown
+display_name: "Unknown / Generic Agent"
+description: "Minimal passthrough stripping for unrecognized agents"
+
+detection:
+  user_agent_patterns: []
+  header_patterns: {}
+
+# No known identity lines to strip.
+strip_patterns: []
+
+# No known sections to strip.
+named_sections: []
+
+# These markers tend to leak from a Claude Code config into other agents
+# and are always safe to remove.
+line_markers:
+  - "anthropic-version:"
+  - "x-anthropic-billing-header:"
+
+inline_refs: []

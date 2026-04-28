@@ -1,0 +1,15 @@
+venv/
+__pycache__/
+*.pyc
+*.pyo
+*.jsonl
+*.pid
+*.log
+prompt_*.txt
+.env
+*.egg-info/
+dist/
+build/
+litellm_config.generated.yaml
+.pytest_cache/
+eggs/

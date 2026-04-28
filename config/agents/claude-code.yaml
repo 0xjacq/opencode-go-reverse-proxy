@@ -1,0 +1,63 @@
+# Stripping rules for Claude Code (Anthropic)
+#
+# Claude Code injects Anthropic-specific reference content into the system prompt:
+#   - Model catalog listing Claude models
+#   - CLI documentation for the `ant` command
+#   - API reference URLs
+#   - Runtime-injected identity lines
+#   - Anthropic billing/user headers
+#
+# These rules are applied by the PromptRewriter before the request reaches
+# the upstream model, regardless of which Opencode model is the target.
+
+agent_id: claude-code
+display_name: "Claude Code (Anthropic)"
+description: "Strips Claude Code identity, model catalog, and Anthropic references"
+
+# How to detect this agent from HTTP headers.
+detection:
+  user_agent_patterns:
+    - "claude-cli/"
+    - "Claude-Code/"
+  header_patterns:
+    x-claude-code-session-id: "."
+
+# Patterns to remove entirely (surgical, single-line regexes).
+strip_patterns:
+  - "You are Claude Code, Anthropic's official CLI for Claude\\."
+  - " *- *You are powered by the model named .*?\\. The exact model ID is [^\\n]+\\."
+  - "You are powered by the model named .*?\\. The exact model ID is [^\\n]+\\."
+  - "You are Claude\\. Not a persona, not a character[^\\n]*"
+
+# Named markdown sections to strip (start marker, then everything up to one of end_after patterns).
+named_sections:
+  - start: "# Claude Model Catalog"
+    end_after: ["\n\n#", "\n## "]
+  - start: "# Anthropic CLI (`ant`)"
+    end_after: ["\n\n#", "\n## "]
+  - start: "# Claude API Reference"
+    end_after: ["\n\n#", "\n## ", "\n---\n"]
+  - start: "# Managed Agents"
+    end_after: ["\n\n#", "\n## ", "\n---\n"]
+  - start: "# Tool Use Concepts"
+    end_after: ["\n\n#", "\n## ", "\n---\n"]
+  - start: "# Live Documentation Sources"
+    end_after: ["\n\n#", "\n## ", "\n---\n"]
+
+# Lines containing any of these substrings are removed entirely.
+line_markers:
+  - "anthropic-version:"
+  - "ANTHROPIC_API_KEY"
+  - "platform.claude.com"
+  - "github.com/anthropics/"
+  - "client.models.retrieve("
+  - "client.messages.create("
+  - "client.beta.messages"
+  - "Anthropic CLI"
+  - "x-anthropic-billing-header:"
+
+# Inline regex patterns to remove from within lines of text.
+inline_refs:
+  - "The most recent Claude model family is Claude [\\d.X]+\\.[\\s\\S]*?(?=\\n)"
+  - "Claude Code is available as a CLI[\\s\\S]*?(?=\\n)"
+  - "Fast mode for Claude Code uses[\\s\\S]*?(?=\\n)"

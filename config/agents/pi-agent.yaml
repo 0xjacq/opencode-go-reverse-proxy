@@ -1,0 +1,30 @@
+# Stripping rules for Pi Agent (badlogic/pi-mono)
+#
+# Pi Agent has a very minimal system prompt (~200 tokens by default).
+# It identifies as "You are Pi, an AI coding assistant."
+# The prompt is largely configurable by users via .pi/SYSTEM.md.
+
+agent_id: pi-agent
+display_name: "Pi Agent (badlogic/pi-mono)"
+description: "Strips Pi Agent identity markers"
+
+detection:
+  user_agent_patterns:
+    - "pi-coding-agent/"
+    - "Pi-Agent/"
+  header_patterns: {}
+
+# Pi's system prompt is minimal — just strip the identity line and any
+# Pi-specific tool instructions that reference Pi internals.
+strip_patterns:
+  - "You are Pi, an AI coding assistant\\."
+  - "You are pi, an AI coding agent\\."
+
+# No named sections to strip (Pi doesn't have Anthropic-style markdown blocks).
+named_sections: []
+
+line_markers:
+  - "pi-coding-agent"
+  - "@mariozechner/pi-"
+
+inline_refs: []

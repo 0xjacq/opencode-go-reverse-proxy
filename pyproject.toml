@@ -1,0 +1,22 @@
+[project]
+name = "opencode-go-reverse-proxy"
+version = "0.1.0"
+description = "Reverse proxy for Claude Code and other AI agents with Opencode Go backend"
+readme = "README.md"
+license = "MIT"
+requires-python = ">=3.11"
+dependencies = [
+    "litellm[proxy] @ git+https://github.com/0xjacq/litellm-opencode.git@opencode-proxy",
+    "pyyaml>=6.0",
+    "click>=8.0",
+]
+
+[project.scripts]
+ocgo-proxy = "src.cli:cli"
+
+[build-system]
+requires = ["setuptools>=75"]
+build-backend = "setuptools.build_meta"
+
+[tool.setuptools.packages.find]
+include = ["src*"]

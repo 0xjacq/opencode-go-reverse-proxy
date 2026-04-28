@@ -1,0 +1,32 @@
+# Stripping rules for Cline (VS Code extension)
+#
+# Cline identifies as "You are Cline, a highly skilled software engineer..."
+# Its system prompt is large and modular. Cline also sends model-specific
+# variants (generic/, next-gen/, gpt-5/, gemini-3/, etc.).
+
+agent_id: cline
+display_name: "Cline (VS Code / CLI)"
+description: "Strips Cline identity and tool definitions"
+
+detection:
+  user_agent_patterns:
+    - "Fn/JS"
+    - "roo-code/"
+    - "kilo-code/"
+  header_patterns:
+    originator: "(cline|roo-code|kilo-code)"
+
+# Cline's core identity line.
+strip_patterns:
+  - "You are Cline, a highly skilled software engineer[^\\n]*"
+
+# Cline does not inject Anthropic-style markdown reference blocks.
+named_sections: []
+
+# Remove Cline-specific configuration references.
+line_markers:
+  - ".clinerules"
+  - "cline_"
+  - "cline-"
+
+inline_refs: []
