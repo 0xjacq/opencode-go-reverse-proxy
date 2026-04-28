@@ -38,6 +38,15 @@ logger = logging.getLogger(__name__)
 proxy_callback: Optional["ProxyCallback"] = None
 
 
+def _get_callback() -> "ProxyCallback":
+    """Lazy-init the callback if not already done (import-time fallback)."""
+    global proxy_callback
+    if proxy_callback is None:
+        from .config import Config
+        proxy_callback = ProxyCallback(Config.load("config/config.yaml"))
+    return proxy_callback
+
+
 def init_callback(config: Config) -> "ProxyCallback":
     """Initialize the module-level callback from a Config object.
 
@@ -141,15 +150,20 @@ class ProxyCallback(CustomLogger):
         try:
             modified = False
 
-            # 1. Detect agent from HTTP headers.
+            # 1. Detect agent from HTTP headers, with content-based fallback.
             headers = _get_headers(data)
             agent_id = self._agent_detector.detect(headers)
+            if agent_id == "unknown":
+                system_text = _extract_system_text(data)
+                agent_id = self._agent_detector.detect_from_content(system_text)
             agent_rules = self._agent_detector.get_rules(agent_id)
 
             # 2. Resolve model.
             claude_model = data.get("model", "unknown")
             upstream_model = self._model_mapper.resolve(claude_model)
             upstream_short = upstream_model.replace("openai/", "")
+
+            print(f">>> ocgo-proxy: agent={agent_id} model={claude_model} → {upstream_short}", file=sys.stderr, flush=True)
 
             # 3. Debug dump of raw system prompt.
             self._debug_dump("prompt_avant.txt", _extract_system_text(data))
@@ -273,3 +287,15 @@ class ProxyCallback(CustomLogger):
             )
         except Exception:
             logger.exception("ocgo-proxy: failed to log failure event")
+
+
+# ---------------------------------------------------------------------------
+# Auto-init at import time so LiteLLM can use the callback immediately.
+# If init_callback() was already called (e.g. by CLI), this is a no-op.
+# ---------------------------------------------------------------------------
+if proxy_callback is None:
+    try:
+        _get_callback()
+        logger.info("ocgo-proxy: auto-initialized callback from config/config.yaml")
+    except Exception:
+        logger.warning("ocgo-proxy: could not auto-init callback (run ocgo-proxy start first)")

@@ -112,6 +112,19 @@ class AgentDetector:
 
         return "unknown"
 
+    def detect_from_content(self, system_prompt: str) -> str:
+        """Detect agent from system prompt content (fallback when headers unavailable)."""
+        if "You are Claude Code" in system_prompt or "Claude Code, Anthropic" in system_prompt:
+            return "claude-code"
+        if "You are Cline" in system_prompt:
+            return "cline"
+        if "You are Pi, an AI coding assistant" in system_prompt:
+            return "pi-agent"
+        # Claude model catalog is a strong signal of Claude Code.
+        if "# Claude Model Catalog" in system_prompt:
+            return "claude-code"
+        return "unknown"
+
     def _load_detection_patterns(self, agent_id: str) -> dict:
         path = self.rules_dir / f"{agent_id}.yaml"
         if not path.exists():
