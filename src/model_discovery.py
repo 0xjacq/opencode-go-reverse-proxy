@@ -43,7 +43,10 @@ def discover_models(
         return _CACHE.get("_models", [])
 
     models_url = api_base.rstrip("/") + "/models"
-    headers = {"Accept": "application/json"}
+    headers = {
+        "Accept": "application/json",
+        "User-Agent": "Mozilla/5.0 (ocgo-proxy)",
+    }
     if api_key:
         headers["Authorization"] = f"Bearer {api_key}"
 

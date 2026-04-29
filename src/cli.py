@@ -108,7 +108,7 @@ def start(config_path: str, port: int | None) -> None:
 
     # Launch LiteLLM.
     cmd = [
-        sys.executable, "-m", "litellm",
+        "litellm",
         "--config", str(tmp_config),
         "--port", str(cfg.port),
         "--num_workers", str(cfg.num_workers),
