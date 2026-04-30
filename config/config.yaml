@@ -14,7 +14,7 @@ routing:
   # Which Opencode model to use for each Claude tier.
   categories:
     big: glm-5.1              # claude-opus-*, claude-sonnet-*
-    fast: glm-5.1             # claude-haiku-* (kept on GLM for consistent CLI behavior)
+    fast: minimax-m2.7        # claude-haiku-*
 
   # Optional: override specific Claude model names.
   overrides: {}

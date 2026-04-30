@@ -16,7 +16,7 @@ from .constants import (
 
 @dataclass
 class RoutingConfig:
-    categories: dict = field(default_factory=lambda: {"big": "glm-5.1", "fast": "glm-5.1"})
+    categories: dict = field(default_factory=lambda: {"big": "glm-5.1", "fast": "minimax-m2.7"})
     overrides: dict = field(default_factory=dict)
     model_discovery: bool = True
 
@@ -74,7 +74,7 @@ class Config:
         logging_data = data.get("logging", {})
 
         routing = RoutingConfig(
-            categories=routing_data.get("categories", {"big": "glm-5.1", "fast": "glm-5.1"}),
+            categories=routing_data.get("categories", {"big": "glm-5.1", "fast": "minimax-m2.7"}),
             overrides=routing_data.get("overrides", {}),
             model_discovery=routing_data.get("model_discovery", True),
         )

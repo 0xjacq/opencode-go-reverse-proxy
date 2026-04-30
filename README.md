@@ -28,7 +28,7 @@ Any model available on the [Opencode Go](https://opencode.ai/zen/go/v1/models) t
 
 Run `ocgo-proxy discover-models` for the live list.
 
-The checked-in default routing now maps both Claude tiers to `glm-5.1`, which is the best validated non-DeepSeek default on this proxy path today.
+The checked-in default routing now maps `big` to `glm-5.1` and `fast` to `minimax-m2.7`, which is the best current balance between coding quality and fast-path stability on this proxy path.
 
 ## Testing
 
@@ -80,11 +80,11 @@ claude
 ## Choosing Your Upstream Model
 
 ```bash
-# Default checked-in routing: both Claude tiers use GLM 5.1
+# Default checked-in routing: GLM 5.1 for big, MiniMax M2.7 for fast
 ocgo-proxy start
 
-# Explicit GLM-only launch
-OCGO_BIG_MODEL=glm-5.1 OCGO_FAST_MODEL=glm-5.1 ocgo-proxy start
+# Explicit recommended launch
+OCGO_BIG_MODEL=glm-5.1 OCGO_FAST_MODEL=minimax-m2.7 ocgo-proxy start
 
 # Example alternative
 OCGO_BIG_MODEL=qwen3.6-plus OCGO_FAST_MODEL=minimax-m2.7 ocgo-proxy start
@@ -94,7 +94,7 @@ OCGO_BIG_MODEL=qwen3.6-plus OCGO_FAST_MODEL=minimax-m2.7 ocgo-proxy start
 #   routing:
 #     categories:
 #       big: glm-5.1
-#       fast: glm-5.1
+#       fast: minimax-m2.7
 ```
 
 - **big**: used for Claude Opus, Claude Sonnet, and equivalent tier models
