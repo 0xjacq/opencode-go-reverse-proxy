@@ -28,6 +28,25 @@ Any model available on the [Opencode Go](https://opencode.ai/zen/go/v1/models) t
 
 Run `ocgo-proxy discover-models` for the live list.
 
+The checked-in default routing now maps both Claude tiers to `glm-5.1`, which is the best validated non-DeepSeek default on this proxy path today.
+
+## Testing
+
+```bash
+# Default suite: unit tests + hermetic E2E proxy tests
+ocgo-proxy test
+
+# Equivalent direct pytest invocation
+python -m pytest tests/ -m "not live" -v
+
+# Include live upstream verification
+ocgo-proxy test --live
+```
+
+`ocgo-proxy test --live` requires `UPSTREAM_API_KEY`. The default test command excludes `@pytest.mark.live` so local validation stays deterministic and does not depend on network access.
+
+The LiteLLM dependency is pinned to fork commit `9be1ee224c238cdc418b36362a41cc0755d3383a` from `0xjacq/litellm-opencode`. After syncing that fork with upstream `main`, the remaining fork-specific behavior we still rely on is the DeepSeek reasoning path: DeepSeek deployments must route through LiteLLM's `deepseek/...` provider path so multi-turn Anthropic thinking blocks are converted into `reasoning_content` before the OpenAI-compatible upstream call.
+
 ## Quick Start
 
 ```bash
@@ -61,15 +80,21 @@ claude
 ## Choosing Your Upstream Model
 
 ```bash
-# Via environment variable (simplest)
-OCGO_BIG_MODEL=kimi-k2.6 OCGO_FAST_MODEL=glm-5 ocgo-proxy start
+# Default checked-in routing: both Claude tiers use GLM 5.1
+ocgo-proxy start
+
+# Explicit GLM-only launch
+OCGO_BIG_MODEL=glm-5.1 OCGO_FAST_MODEL=glm-5.1 ocgo-proxy start
+
+# Example alternative
+OCGO_BIG_MODEL=qwen3.6-plus OCGO_FAST_MODEL=minimax-m2.7 ocgo-proxy start
 
 # Via config file
 # Edit config/config.yaml:
 #   routing:
 #     categories:
-#       big: kimi-k2.6
-#       fast: glm-5
+#       big: glm-5.1
+#       fast: glm-5.1
 ```
 
 - **big**: used for Claude Opus, Claude Sonnet, and equivalent tier models

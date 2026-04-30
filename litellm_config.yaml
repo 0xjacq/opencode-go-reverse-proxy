@@ -2,7 +2,7 @@ litellm_settings:
   drop_params: true
   set_verbose: false
   callbacks:
-    - src.proxy_hooks.proxy_callback
+    - proxy_callback_loader.proxy_callback
   use_chat_completions_url_for_anthropic_messages: true
 
 general_settings:

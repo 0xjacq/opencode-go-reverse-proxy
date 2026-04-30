@@ -13,3 +13,6 @@ build/
 litellm_config.generated.yaml
 .pytest_cache/
 eggs/
+AGENTS.md
+.ocgo-proxy-config-path
+.tmp-ocgo-config-*.yaml

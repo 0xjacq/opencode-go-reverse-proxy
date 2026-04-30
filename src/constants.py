@@ -4,4 +4,6 @@ DEFAULT_NUM_WORKERS = 8
 DEFAULT_UPSTREAM_API_BASE = "https://opencode.ai/zen/go/v1"
 DEFAULT_CONFIG_PATH = "config/config.yaml"
 ENV_PREFIX = "OCGO_"
+PROXY_CONFIG_PATH_ENV_VAR = "OCGO_PROXY_CONFIG_PATH"
+PROXY_CONFIG_PATH_STATE_FILE = ".ocgo-proxy-config-path"
 PACKAGE_NAME = "opencode-go-reverse-proxy"

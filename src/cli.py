@@ -9,7 +9,30 @@ import click
 import yaml
 
 from .config import Config
-from .constants import DEFAULT_CONFIG_PATH, DEFAULT_UPSTREAM_API_BASE
+from .constants import (
+    DEFAULT_CONFIG_PATH,
+    DEFAULT_UPSTREAM_API_BASE,
+    PROXY_CONFIG_PATH_STATE_FILE,
+    PROXY_CONFIG_PATH_ENV_VAR,
+)
+
+
+def _resolve_config_path(config_path: str) -> Path:
+    path = Path(config_path)
+    if not path.is_absolute():
+        path = Path.cwd() / path
+    return path.resolve()
+
+
+def _litellm_model_name(upstream_model: str) -> str:
+    """Return the provider-qualified LiteLLM model name for an upstream model."""
+    if "/" in upstream_model:
+        return upstream_model
+
+    if upstream_model.lower().startswith("deepseek-"):
+        return f"deepseek/{upstream_model}"
+
+    return f"openai/{upstream_model}"
 
 
 @click.group()
@@ -22,8 +45,10 @@ def cli() -> None:
 @click.option("--port", default=None, type=int, help="Override proxy port")
 def start(config_path: str, port: int | None) -> None:
     """Start the LiteLLM proxy with Opencode Go backend."""
+    resolved_config_path = _resolve_config_path(config_path)
+
     # Load config.
-    cfg = Config.load(config_path)
+    cfg = Config.load(str(resolved_config_path))
 
     if port:
         cfg.port = port
@@ -58,6 +83,8 @@ def start(config_path: str, port: int | None) -> None:
     from .proxy_hooks import init_callback
 
     init_callback(cfg)
+    os.environ[PROXY_CONFIG_PATH_ENV_VAR] = str(resolved_config_path)
+    (cfg.project_root / PROXY_CONFIG_PATH_STATE_FILE).write_text(str(resolved_config_path))
 
     # Generate litellm model_list from ModelMapper.
     from .model_mapper import ModelMapper
@@ -70,7 +97,7 @@ def start(config_path: str, port: int | None) -> None:
         model_list.append({
             "model_name": claude_model,
             "litellm_params": {
-                "model": f"openai/{upstream_model}",
+                "model": _litellm_model_name(upstream_model),
                 "api_base": cfg.upstream_api_base,
                 "api_key": "os.environ/UPSTREAM_API_KEY",
             },
@@ -113,15 +140,28 @@ def start(config_path: str, port: int | None) -> None:
         "--port", str(cfg.port),
         "--num_workers", str(cfg.num_workers),
     ]
-    subprocess.run(cmd)
+    subprocess.run(cmd, env=os.environ.copy())
 
 
 @cli.command()
-def test() -> None:
+@click.option("--live/--no-live", default=False, help="Include live upstream tests")
+def test(live: bool) -> None:
     """Run unit and integration tests."""
     import pytest
+
+    if live and not os.environ.get("UPSTREAM_API_KEY"):
+        click.secho(
+            "ERROR: UPSTREAM_API_KEY environment variable not set. "
+            "Live tests require a real upstream API key.",
+            fg="red",
+        )
+        sys.exit(1)
+
     test_dir = Path(__file__).resolve().parent.parent / "tests"
-    sys.exit(pytest.main([str(test_dir), "-v"]))
+    args = [str(test_dir), "-v"]
+    if not live:
+        args.extend(["-m", "not live"])
+    sys.exit(pytest.main(args))
 
 
 @cli.command()

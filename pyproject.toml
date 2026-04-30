@@ -6,7 +6,7 @@ readme = "README.md"
 license = "MIT"
 requires-python = ">=3.11"
 dependencies = [
-    "litellm[proxy] @ git+https://github.com/0xjacq/litellm-opencode.git@opencode-proxy",
+    "litellm[proxy] @ git+https://github.com/0xjacq/litellm-opencode.git@9be1ee224c238cdc418b36362a41cc0755d3383a",
     "pyyaml>=6.0",
     "click>=8.0",
 ]
@@ -20,3 +20,9 @@ build-backend = "setuptools.build_meta"
 
 [tool.setuptools.packages.find]
 include = ["src*"]
+
+[tool.pytest.ini_options]
+markers = [
+    "e2e: hermetic end-to-end proxy tests with a local upstream mock",
+    "live: end-to-end proxy tests against a real upstream API",
+]

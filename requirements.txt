@@ -1,3 +1,3 @@
-litellm[proxy] @ git+https://github.com/0xjacq/litellm-opencode.git@opencode-proxy
+litellm[proxy] @ git+https://github.com/0xjacq/litellm-opencode.git@9be1ee224c238cdc418b36362a41cc0755d3383a
 pyyaml>=6.0
 click>=8.0

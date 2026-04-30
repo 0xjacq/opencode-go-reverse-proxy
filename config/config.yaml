@@ -13,8 +13,8 @@ upstream:
 routing:
   # Which Opencode model to use for each Claude tier.
   categories:
-    big: deepseek-v4-pro      # claude-opus-*, claude-sonnet-*
-    fast: deepseek-v4-flash   # claude-haiku-*
+    big: glm-5.1              # claude-opus-*, claude-sonnet-*
+    fast: glm-5.1             # claude-haiku-* (kept on GLM for consistent CLI behavior)
 
   # Optional: override specific Claude model names.
   overrides: {}

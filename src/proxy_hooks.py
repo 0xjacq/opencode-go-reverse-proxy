@@ -9,7 +9,7 @@ This is the central integration point — it wires together:
 Registered via litellm_config.yaml:
     litellm_settings:
       callbacks:
-        - src.proxy_hooks.proxy_callback
+        - proxy_callback_loader.proxy_callback
 """
 
 import json
@@ -21,9 +21,15 @@ from pathlib import Path
 from typing import Any, List, Optional
 
 from litellm.integrations.custom_logger import CustomLogger
+import yaml
 
 from .agent_detector import AgentDetector
 from .config import Config
+from .constants import (
+    DEFAULT_CONFIG_PATH,
+    PROXY_CONFIG_PATH_ENV_VAR,
+    PROXY_CONFIG_PATH_STATE_FILE,
+)
 from .identity_loader import IdentityLoader
 from .model_mapper import ModelMapper
 from .prompt_rewriter import PromptRewriter
@@ -42,8 +48,15 @@ def _get_callback() -> "ProxyCallback":
     """Lazy-init the callback if not already done (import-time fallback)."""
     global proxy_callback
     if proxy_callback is None:
-        from .config import Config
-        proxy_callback = ProxyCallback(Config.load("config/config.yaml"))
+        config_path = os.environ.get(PROXY_CONFIG_PATH_ENV_VAR)
+        if not config_path:
+            state_file = Path(__file__).resolve().parent.parent / PROXY_CONFIG_PATH_STATE_FILE
+            if state_file.exists():
+                config_path = state_file.read_text().strip()
+        if not config_path:
+            config_path = DEFAULT_CONFIG_PATH
+        logger.info("ocgo-proxy: loading callback config from %s", config_path)
+        proxy_callback = ProxyCallback(Config.load(config_path))
     return proxy_callback
 
 
@@ -114,9 +127,48 @@ class ProxyCallback(CustomLogger):
         self._identity_loader = IdentityLoader(config.identities.templates_dir)
         self._prompt_rewriter = PromptRewriter(self._identity_loader)
         self._traffic_logger = TrafficLogger(config.logging, config.project_root)
+        self._runtime_model_map = self._load_runtime_model_map()
 
         # Preload identity templates.
         self._identity_loader.preload_all()
+
+    def _load_runtime_model_map(self) -> dict[str, str]:
+        """Load the generated LiteLLM model map when available at runtime."""
+        state_file = self._config.project_root / PROXY_CONFIG_PATH_STATE_FILE
+        generated_config = self._config.project_root / "litellm_config.generated.yaml"
+        if not state_file.exists() or not generated_config.exists():
+            return {}
+
+        try:
+            data = yaml.safe_load(generated_config.read_text()) or {}
+        except Exception:
+            logger.exception("ocgo-proxy: failed to load generated LiteLLM config")
+            return {}
+
+        model_map: dict[str, str] = {}
+        for item in data.get("model_list", []):
+            if not isinstance(item, dict):
+                continue
+            model_name = item.get("model_name")
+            litellm_params = item.get("litellm_params", {})
+            if isinstance(model_name, str) and isinstance(litellm_params, dict):
+                upstream_model = litellm_params.get("model")
+                if isinstance(upstream_model, str):
+                    model_map[model_name] = upstream_model
+
+        return model_map
+
+    def _resolve_upstream_model(self, claude_model: str) -> str:
+        runtime_model = self._runtime_model_map.get(claude_model)
+        if runtime_model:
+            return runtime_model
+        return self._model_mapper.resolve(claude_model)
+
+    @staticmethod
+    def _strip_provider_prefix(model_name: str) -> str:
+        if "/" not in model_name:
+            return model_name
+        return model_name.split("/", 1)[1]
 
     # ── pre-call hook (request interception) ──────────────────────────
 
@@ -160,8 +212,8 @@ class ProxyCallback(CustomLogger):
 
             # 2. Resolve model.
             claude_model = data.get("model", "unknown")
-            upstream_model = self._model_mapper.resolve(claude_model)
-            upstream_short = upstream_model.replace("openai/", "")
+            upstream_model = self._resolve_upstream_model(claude_model)
+            upstream_short = self._strip_provider_prefix(upstream_model)
 
             print(f">>> ocgo-proxy: agent={agent_id} model={claude_model} → {upstream_short}", file=sys.stderr, flush=True)
 
@@ -287,15 +339,3 @@ class ProxyCallback(CustomLogger):
             )
         except Exception:
             logger.exception("ocgo-proxy: failed to log failure event")
-
-
-# ---------------------------------------------------------------------------
-# Auto-init at import time so LiteLLM can use the callback immediately.
-# If init_callback() was already called (e.g. by CLI), this is a no-op.
-# ---------------------------------------------------------------------------
-if proxy_callback is None:
-    try:
-        _get_callback()
-        logger.info("ocgo-proxy: auto-initialized callback from config/config.yaml")
-    except Exception:
-        logger.warning("ocgo-proxy: could not auto-init callback (run ocgo-proxy start first)")
